@@ -16,7 +16,7 @@ trait CurlExecutable
         ];
 
         $ch = curl_init();
-        curl_setopt($ch, CURLOPT_VERBOSE, true); // for debug
+        curl_setopt($ch, CURLOPT_VERBOSE, false); // for debug
         // curl_setopt($ch, CURLOPT_TIMEOUT, config('app.API_TIMEOUT'));
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
