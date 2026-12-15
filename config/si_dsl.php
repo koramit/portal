@@ -17,4 +17,5 @@ return [
     'appointment_endpoint' => env('SI_DSL_APPOINTMENT_ENDPOINT'),
     'medication_endpoint' => env('SI_DSL_MEDICATION_ENDPOINT'),
     'encounter_endpoint' => env('SI_DSL_ENCOUNTER_ENDPOINT'),
+    'healthcare_service_endpoint' => env('SI_DSL_HEALTHCARE_SERVICE_ENDPOINT'),
 ];
