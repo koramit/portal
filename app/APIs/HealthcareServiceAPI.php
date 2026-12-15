@@ -11,7 +11,7 @@ class HealthcareServiceAPI
 {
     use ADFSTokenAuthenticable;
 
-    public function getServices(string $serviceType, ?string $identifier): array
+    public function getServices(string $serviceType, ?string $identifier = null): array
     {
         $token = $this->manageADFSToken();
         if (! $token) {
