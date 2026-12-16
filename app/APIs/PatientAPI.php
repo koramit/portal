@@ -197,20 +197,31 @@ class PatientAPI implements AdmissionAPI, PatientAPIContract
     }
 
     /**
+     * The AN is remembered only while its admission is active. After a
+     * discharge the patient can be admitted again at any time, so the new AN
+     * must not wait for the cache to expire.
+     *
      * @throws Throwable
      */
     public function getPatientRecentlyAdmission(int $hn, bool $withSensitiveInfo): array
     {
         $cacheKey = 'recently-an-of-hn-'.$hn;
         if ($an = Cache::get($cacheKey)) {
-            return $this->getAdmission($an, $withSensitiveInfo);
+            $admission = $this->getAdmission($an, $withSensitiveInfo);
+            $isActive = ($admission['found'] ?? false) && blank($admission['discharged_at'] ?? null);
+            if (! $admission['ok'] || $isActive) {
+                return $admission;
+            }
+            Cache::forget($cacheKey);
         }
 
         $admissions = $this->getPatientAdmissions($hn, $withSensitiveInfo);
         if ($admissions['found'] ?? false) {
             $admission = collect($admissions['admissions'])->last();
             $admission['patient'] = $admissions['patient'];
-            Cache::put($cacheKey, $admission['an'], 600);
+            if (blank($admission['discharged_at'] ?? null)) {
+                Cache::put($cacheKey, $admission['an'], 600);
+            }
 
             return $admission;
         } else {
