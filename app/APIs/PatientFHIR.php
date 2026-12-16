@@ -318,11 +318,23 @@ class PatientFHIR
         ];
     }
 
+    /**
+     * The AN is remembered only while its admission is active. After a
+     * discharge the patient can be admitted again at any time, so the new AN
+     * must not wait for the cache to expire.
+     */
     public function getPatientRecentlyAdmission(int $hn, bool $raw, bool $withSensitiveInfo): array
     {
         $cacheKey = 'recently-an-of-hn-'.$hn;
+        $rawDischargedAt = 'response.Response.0.Episode.0.DischargeDateTime';
         if ($an = Cache::get($cacheKey)) {
-            return $this->getAdmission($an, $raw, $withSensitiveInfo);
+            $admission = $this->getAdmission($an, $raw, $withSensitiveInfo);
+            $dischargedAt = data_get($admission, $raw && $withSensitiveInfo ? $rawDischargedAt : 'discharged_at');
+            $isActive = ($admission['found'] ?? false) && blank($dischargedAt);
+            if (! $admission['ok'] || $isActive) {
+                return $admission;
+            }
+            Cache::forget($cacheKey);
         }
 
         if ($raw && $withSensitiveInfo) {
@@ -331,7 +343,9 @@ class PatientFHIR
                 return $admissions;
             }
             $admissions['response']['Response'][0]['Episode'] = [$admissions['response']['Response'][0]['Episode'][0]];
-            Cache::put($cacheKey, $admissions['response']['Response'][0]['Episode'][0]['EpisodeNumber'], 600);
+            if (blank(data_get($admissions, $rawDischargedAt))) {
+                Cache::put($cacheKey, $admissions['response']['Response'][0]['Episode'][0]['EpisodeNumber'], 600);
+            }
 
             return $admissions;
         }
@@ -340,7 +354,9 @@ class PatientFHIR
         if ($admissions['found'] ?? false) {
             $admission = array_shift($admissions['admissions']);
             $admission['patient'] = $admissions['patient'];
-            Cache::put($cacheKey, $admission['an'], 600);
+            if (blank($admission['discharged_at'])) {
+                Cache::put($cacheKey, $admission['an'], 600);
+            }
 
             return $admission;
         } else {
